@@ -1,11 +1,13 @@
 import math
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.api.schemas.common import PaginatedResponse
 from app.api.schemas.location import LocationOut
@@ -204,7 +206,7 @@ async def list_properties(
     total = (await db.execute(select(func.count(Property.id)).where(where_clause))).scalar_one()
 
     price_col = Property.price_eur if currency == CurrencyCode.EUR else Property.price_rsd
-    order_clause = desc(Property.first_seen_at)
+    order_clause: ColumnElement[Any] = desc(Property.first_seen_at)
     if sort_by == "price_asc":
         order_clause = price_col.asc().nulls_last()
     elif sort_by == "price_desc":

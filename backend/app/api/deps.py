@@ -25,7 +25,10 @@ async def get_current_user(
     settings = get_settings()
     try:
         payload = verify_access_token(credentials.credentials, settings.secret_key)
-        user_id = int(payload["sub"])
+        subject = payload.get("sub")
+        if not isinstance(subject, str):
+            raise TelegramAuthError("Invalid access token subject.")
+        user_id = int(subject)
     except (TelegramAuthError, KeyError, ValueError) as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -57,7 +57,7 @@ class ParserLog(Base, TimestampMixin):
     level: Mapped[str] = mapped_column(String(20), default="INFO", nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
     external_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
-    details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     job: Mapped["ParserJob | None"] = relationship(back_populates="logs")
     source: Mapped["Source"] = relationship(back_populates="parser_logs")

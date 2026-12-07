@@ -189,7 +189,7 @@ async def cb_set_lang(callback: CallbackQuery) -> None:
             await session.commit()
 
     await callback.answer(msg(lang_enum.value, "lang_switched"))
-    if callback.message:
+    if isinstance(callback.message, Message):
         await callback.message.edit_text(
             msg(lang_enum.value, "welcome"),
             reply_markup=_build_main_keyboard(lang_enum.value, alerts, settings.mini_app_url),
@@ -219,7 +219,7 @@ async def cb_toggle_alerts(callback: CallbackQuery) -> None:
 
     key = "alerts_toggled_on" if alerts else "alerts_toggled_off"
     await callback.answer(msg(lang, key))
-    if callback.message:
+    if isinstance(callback.message, Message):
         await callback.message.edit_reply_markup(
             reply_markup=_build_main_keyboard(lang, alerts, settings.mini_app_url),
         )

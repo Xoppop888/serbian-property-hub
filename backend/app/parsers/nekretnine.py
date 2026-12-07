@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from app.db.enums import IntegrationMode
 from app.parsers.base import ParserComplianceError
@@ -36,7 +37,7 @@ class NekretnineAdapter(HTMLSourceParser):
             return resp.status_code == 200
         return self.is_url_allowed_by_robots(self.base_url)
 
-    def normalize_record(self, raw: dict) -> NormalizedListing:
+    def normalize_record(self, raw: dict[str, Any]) -> NormalizedListing:
         city_name = str(raw.get("city", "")).strip()
         return NormalizedListing(
             source_code=self.source_code,

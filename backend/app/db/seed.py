@@ -148,10 +148,10 @@ def seed_initial_data(session: Session) -> None:
             session.add(Location(**city))
 
     for src in DEFAULT_SOURCES:
-        exists = session.execute(
+        existing_source = session.execute(
             select(Source).where(Source.code == src["code"])
         ).scalar_one_or_none()
-        if not exists:
+        if not existing_source:
             session.add(Source(**src))
 
     session.commit()

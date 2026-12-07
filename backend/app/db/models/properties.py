@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     JSON,
@@ -145,8 +145,8 @@ class Listing(Base, TimestampMixin):
         default=DuplicateReviewStatus.NONE,
         nullable=False,
     )
-    raw_payload: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-    contact_info: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    contact_info: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     source_updated_at: Mapped[datetime | None] = mapped_column(
@@ -211,7 +211,7 @@ class PropertyFeature(Base, TimestampMixin):
     terrace_balcony: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     elevator: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     air_conditioning: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
-    extra_attributes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    extra_attributes: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
     property: Mapped["Property"] = relationship(back_populates="features")
 

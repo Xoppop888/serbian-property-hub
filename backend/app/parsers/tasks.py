@@ -13,7 +13,7 @@ from app.parsers.registry import get_adapter
 logger = logging.getLogger(__name__)
 
 
-@celery_app.task(name="parsers.run_enabled_sources")
+@celery_app.task(name="parsers.run_enabled_sources")  # type: ignore[misc]
 def run_enabled_sources() -> dict[str, str]:
     results: dict[str, str] = {}
     settings = get_settings()

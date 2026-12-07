@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import re
+from decimal import Decimal
+from typing import Any
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, Tag
@@ -58,7 +60,7 @@ def _text(node: Tag) -> str:
     return " ".join(node.stripped_strings).strip()
 
 
-def _num(text: str | None):
+def _num(text: str | None) -> Decimal | None:
     if not text:
         return None
     return parse_decimal(text)
@@ -117,7 +119,7 @@ def _property_type(text: str, url: str) -> PropertyType:
     return PropertyType.APARTMENT
 
 
-def _parse_room_count(text: str):
+def _parse_room_count(text: str) -> Decimal | None:
     low = text.lower().replace("č", "c")
     for label, value in ROOMS.items():
         if label.replace("č", "c") in low:
@@ -126,7 +128,7 @@ def _parse_room_count(text: str):
     return _num(match.group(1)) if match else None
 
 
-def _parse_price(text: str):
+def _parse_price(text: str) -> tuple[Decimal | None, CurrencyCode]:
     # Require real thousands groups so a nearby card ID cannot be glued to price.
     number = r"(?:\d{1,3}(?:[ .,'’]\d{3})+(?:[,.]\d{1,2})?|\d+(?:[,.]\d{1,2})?)"
     match = re.search(rf"(?<!\d)({number})\s*(€|eur|rsd|дин|din)(?![A-Za-z])", text, re.I)
@@ -137,7 +139,7 @@ def _parse_price(text: str):
     )
 
 
-def _parse_area(text: str):
+def _parse_area(text: str) -> Decimal | None:
     match = re.search(r"([0-9]+(?:[,.][0-9]+)?)\s*(?:m²|m2|кв\.?\s*м)", text, re.I)
     return _num(match.group(1)) if match else None
 
@@ -149,8 +151,23 @@ class HTMLSourceParser(BaseParser):
     default_scrape_urls: tuple[str, ...] = ()
     max_cards_per_page = 100
 
-    def __init__(self, *args, scrape_urls: list[str] | None = None, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
+    def __init__(
+        self,
+        integration_mode: IntegrationMode = IntegrationMode.DISABLED,
+        rate_limit_rpm: int = 20,
+        max_retries: int = 3,
+        partner_feed_url: str | None = None,
+        partner_api_key: str | None = None,
+        scrape_urls: list[str] | None = None,
+    ) -> None:
+        super().__init__(
+            integration_mode=integration_mode,
+            rate_limit_rpm=rate_limit_rpm,
+            max_retries=max_retries,
+            partner_feed_url=partner_feed_url,
+            partner_api_key=partner_api_key,
+            scrape_urls=scrape_urls,
+        )
         self.scrape_urls = scrape_urls or list(self.default_scrape_urls)
 
     async def fetch_html_listings(self) -> list[NormalizedListing]:
@@ -265,7 +282,7 @@ class HTMLSourceParser(BaseParser):
     def extract_external_id(self, url: str) -> str | None:
         raise NotImplementedError
 
-    def normalize_record(self, raw: dict) -> NormalizedListing:
+    def normalize_record(self, raw: dict[str, Any]) -> NormalizedListing:
         raise NotImplementedError
 
 

@@ -13,7 +13,7 @@ from app.translation.service import TranslationService, needs_retranslation
 logger = logging.getLogger(__name__)
 
 
-@celery_app.task(name="translation.translate_pending_listings")
+@celery_app.task(name="translation.translate_pending_listings")  # type: ignore[misc]
 def translate_pending_listings(batch_size: int = 20) -> dict[str, int]:
     service = TranslationService()
     translated = 0

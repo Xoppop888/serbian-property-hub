@@ -4,6 +4,7 @@ import hmac
 import json
 import time
 from dataclasses import dataclass
+from typing import cast
 from urllib.parse import parse_qsl
 
 
@@ -109,7 +110,7 @@ def verify_access_token(
     token: str,
     secret_key: str,
     now_ts: int | None = None,
-) -> dict:
+) -> dict[str, object]:
     try:
         payload_b64, sig_b64 = token.split(".", 1)
     except ValueError as exc:
@@ -124,12 +125,16 @@ def verify_access_token(
         raise TelegramAuthError("Invalid access token signature.")
 
     try:
-        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+        payload = cast(
+            dict[str, object],
+            json.loads(_b64url_decode(payload_b64).decode("utf-8")),
+        )
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         raise TelegramAuthError("Invalid access token payload.") from exc
 
     current_ts = now_ts if now_ts is not None else int(time.time())
-    if int(payload.get("exp", 0)) < current_ts:
+    expiry = payload.get("exp", 0)
+    if not isinstance(expiry, int) or expiry < current_ts:
         raise TelegramAuthError("Access token has expired.")
 
     return payload

@@ -59,7 +59,7 @@ async def readiness_check() -> JSONResponse:
     try:
         redis_client = Redis.from_url(settings.redis_url)
         await redis_client.ping()
-        await redis_client.aclose()
+        await redis_client.close()
     except Exception:
         redis_status = "unavailable"
 

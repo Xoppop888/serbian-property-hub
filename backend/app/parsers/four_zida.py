@@ -1,6 +1,7 @@
 import re
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
 from app.db.enums import CurrencyCode, DealType, IntegrationMode, PropertyType
 from app.parsers.base import ParserComplianceError
@@ -62,7 +63,7 @@ class FourZidaAdapter(HTMLSourceParser):
             return resp.status_code == 200
         return self.is_url_allowed_by_robots(self.base_url)
 
-    def normalize_record(self, raw: dict) -> NormalizedListing:
+    def normalize_record(self, raw: dict[str, Any]) -> NormalizedListing:
         deal_raw = str(raw.get("deal_type", "sale")).lower()
         deal_type = DealType.RENT if deal_raw in ("rent", "izdavanje") else DealType.SALE
 

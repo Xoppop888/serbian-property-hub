@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,7 +27,7 @@ class PropertyFeatureOut(BaseModel):
     terrace_balcony: bool | None = None
     elevator: bool | None = None
     air_conditioning: bool | None = None
-    extra_attributes: dict | None = None
+    extra_attributes: dict[str, Any] | None = None
 
 
 class PriceHistoryOut(BaseModel):

@@ -204,8 +204,11 @@ def translate_serbian_text_local(text: str | None) -> str | None:
 
     result = stripped
     for pattern, ru_target in _COMPILED_PATTERNS:
+        def replace_match(match: re.Match[str]) -> str:
+            return _preserve_leading_case(match.group(0), ru_target)
+
         result = pattern.sub(
-            lambda m, tgt=ru_target: _preserve_leading_case(m.group(0), tgt), result
+            replace_match, result
         )
 
     # Normalize area units m2 -> м²

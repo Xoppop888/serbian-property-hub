@@ -3,6 +3,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from redis.asyncio import Redis
 from sqlalchemy import and_, or_, select
@@ -35,7 +36,7 @@ class PropertySearchParams:
     page_size: int = 20
 
 
-def build_property_filters(params: PropertySearchParams) -> list:
+def build_property_filters(params: PropertySearchParams) -> list[Any]:
     filters = [Property.status == ListingStatus.ACTIVE]
 
     if params.deal_type:
@@ -134,20 +135,22 @@ def build_search_cache_key(params: PropertySearchParams) -> str:
     return f"sph:search:{digest}"
 
 
-async def get_cached_search(cache_key: str) -> dict | None:
+async def get_cached_search(cache_key: str) -> dict[str, Any] | None:
     try:
         client = Redis.from_url(get_settings().redis_url)
         raw = await client.get(cache_key)
-        await client.aclose()
+        await client.close()
         return json.loads(raw) if raw else None
     except Exception:
         return None
 
 
-async def set_cached_search(cache_key: str, payload: dict, ttl_seconds: int = 60) -> None:
+async def set_cached_search(
+    cache_key: str, payload: dict[str, Any], ttl_seconds: int = 60
+) -> None:
     try:
         client = Redis.from_url(get_settings().redis_url)
         await client.setex(cache_key, ttl_seconds, json.dumps(payload, default=str))
-        await client.aclose()
+        await client.close()
     except Exception:
         pass

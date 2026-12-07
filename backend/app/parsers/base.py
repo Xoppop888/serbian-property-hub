@@ -29,6 +29,7 @@ class BaseParser(ABC):
         max_retries: int = 3,
         partner_feed_url: str | None = None,
         partner_api_key: str | None = None,
+        scrape_urls: list[str] | None = None,
     ) -> None:
         self.integration_mode = integration_mode
         self.rate_limit_rpm = max(1, rate_limit_rpm)
@@ -65,7 +66,7 @@ class BaseParser(ABC):
                         elif resp.status_code in (401, 403):
                             return False
                         else:
-                            rp.allow_all = True
+                            rp.parse(["User-agent: *", "Disallow:"])
                 except httpx.HTTPError:
                     return False
             self._robots_cache[origin] = rp

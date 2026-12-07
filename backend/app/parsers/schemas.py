@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from app.db.enums import CurrencyCode, DealType, PropertyType
 
@@ -38,5 +39,5 @@ class NormalizedListing:
     longitude: float | None = None
     published_at: datetime | None = None
     source_updated_at: datetime | None = None
-    contact_info: dict | None = None
-    raw_payload: dict | None = None
+    contact_info: dict[str, Any] | None = None
+    raw_payload: dict[str, Any] | None = None
