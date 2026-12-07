@@ -178,18 +178,20 @@ def ingest_source_listings(session: Session, parser: BaseParser, items: list[Nor
                 existing.property.last_seen_at = datetime.now(UTC)
             updated_count += 1
 
-    # Archive listings from this source that disappeared from the feed
+    # An empty feed can mean a publisher-side outage or malformed export. Never
+    # interpret it as proof that every active listing disappeared.
     archived_count = 0
-    active_listings = session.execute(
-        select(Listing).where(
-            Listing.source_id == source.id,
-            Listing.status == ListingStatus.ACTIVE,
-        )
-    ).scalars().all()
-    for lst in active_listings:
-        if lst.external_id not in seen_external_ids:
-            lst.status = ListingStatus.ARCHIVED
-            archived_count += 1
+    if items:
+        active_listings = session.execute(
+            select(Listing).where(
+                Listing.source_id == source.id,
+                Listing.status == ListingStatus.ACTIVE,
+            )
+        ).scalars().all()
+        for lst in active_listings:
+            if lst.external_id not in seen_external_ids:
+                lst.status = ListingStatus.ARCHIVED
+                archived_count += 1
 
     job.items_created = created_count
     job.items_updated = updated_count

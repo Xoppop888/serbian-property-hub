@@ -42,3 +42,7 @@ For production HTTPS deployment, see `docs/deployment.md`.
 - `backend/app/admin/` — Admin & Moderator RBAC API
 - `frontend/src/` — React + TypeScript Telegram Mini App & Admin view
 - `docs/` — Architecture (`architecture.md`), Source Compliance (`sources_compliance.md`), Cloud Deployment (`deployment.md`)
+
+## Authorized public-page collection
+
+When an operator has permission to collect listing data from a source, set that source to `authorized_scrape` and enable it in the admin panel. Configure allowed listing-page URLs using the `SCRAPE_*_URLS` variables in `.env` if the built-in first-page defaults do not match your agreement. The parser extracts visible HTML cards, obeys `robots.txt`, and stops on access-denied/CAPTCHA responses; it does not bypass anti-bot controls. See `docs/sources_compliance.md` for field limits and setup details.

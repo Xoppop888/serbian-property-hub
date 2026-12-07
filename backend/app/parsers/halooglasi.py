@@ -1,5 +1,6 @@
 from app.db.enums import IntegrationMode
-from app.parsers.base import BaseParser, ParserComplianceError
+from app.parsers.base import ParserComplianceError
+from app.parsers.html_source import HTMLSourceParser
 from app.parsers.schemas import NormalizedListing
 from app.parsers.utils import (
     normalize_currency,
@@ -9,17 +10,22 @@ from app.parsers.utils import (
     parse_iso_datetime,
     resolve_city_slug,
 )
+import re
 
 
-class HaloOglasiAdapter(BaseParser):
+class HaloOglasiAdapter(HTMLSourceParser):
     """Adapter for halooglasi.com/nekretnine supporting partner feed / authorized channels."""
 
     source_code = "halooglasi"
     base_url = "https://www.halooglasi.com/nekretnine"
+    listing_patterns = (r"www\.halooglasi\.com/nekretnine/[^?#]*(?:oglas|\d{5,})[^?#]*",)
+    default_scrape_urls = ("https://www.halooglasi.com/nekretnine/prodaja-stanova",)
 
     async def check_availability(self) -> bool:
         if self.integration_mode == IntegrationMode.DISABLED:
             return False
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return bool(self.scrape_urls) and all(self.is_url_allowed_by_robots(url) for url in self.scrape_urls)
         if self.integration_mode == IntegrationMode.PARTNER_FEED and self.partner_feed_url:
             resp = await self.fetch_with_retry(self.partner_feed_url)
             return resp.status_code == 200
@@ -59,7 +65,13 @@ class HaloOglasiAdapter(BaseParser):
             raw_payload=raw,
         )
 
+    def extract_external_id(self, url: str) -> str | None:
+        match = re.search(r"(?:/|=)(\d{5,})(?:/|$)", url)
+        return match.group(1) if match else None
+
     async def fetch_listings(self) -> list[NormalizedListing]:
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return await self.fetch_html_listings()
         if self.integration_mode != IntegrationMode.PARTNER_FEED or not self.partner_feed_url:
             raise ParserComplianceError("halooglasi.com requires an authorized partner feed URL.")
         resp = await self.fetch_with_retry(self.partner_feed_url)

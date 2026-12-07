@@ -1,5 +1,6 @@
 from app.db.enums import IntegrationMode
-from app.parsers.base import BaseParser, ParserComplianceError
+from app.parsers.base import ParserComplianceError
+from app.parsers.html_source import HTMLSourceParser
 from app.parsers.schemas import NormalizedListing
 from app.parsers.utils import (
     normalize_currency,
@@ -9,19 +10,20 @@ from app.parsers.utils import (
     parse_iso_datetime,
     resolve_city_slug,
 )
+import re
 
 
-class CityExpertAdapter(BaseParser):
-    """
-    Adapter for cityexpert.rs.
-    Strictly restricted to OFFICIAL_API or PARTNER_FEED with written permission;
-    scraping is explicitly prohibited by City Expert Terms of Use.
-    """
+class CityExpertAdapter(HTMLSourceParser):
+    """Unauthorized scraping is prohibited by ToS; HTML mode requires written permission."""
 
     source_code = "cityexpert"
     base_url = "https://cityexpert.rs"
+    listing_patterns = (r"cityexpert\.rs/(?:prodaja|izdavanje)-nekretnina/(?:beograd|novi-sad|nis)/\d+/[^?#]+",)
+    default_scrape_urls = ("https://cityexpert.rs/prodaja-nekretnina/beograd", "https://cityexpert.rs/izdavanje-nekretnina/beograd")
 
     async def check_availability(self) -> bool:
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return bool(self.scrape_urls) and all(self.is_url_allowed_by_robots(url) for url in self.scrape_urls)
         if self.integration_mode not in (IntegrationMode.OFFICIAL_API, IntegrationMode.PARTNER_FEED):
             return False
         if not self.partner_feed_url:
@@ -68,13 +70,19 @@ class CityExpertAdapter(BaseParser):
             raw_payload=raw,
         )
 
+    def extract_external_id(self, url: str) -> str | None:
+        match = re.search(r"/(\d+)/(?:[^/]+)$", url)
+        return match.group(1) if match else None
+
     async def fetch_listings(self) -> list[NormalizedListing]:
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return await self.fetch_html_listings()
         if self.integration_mode not in (IntegrationMode.OFFICIAL_API, IntegrationMode.PARTNER_FEED):
             raise ParserComplianceError(
-                "cityexpert.rs scraping is prohibited by ToS; only OFFICIAL_API or PARTNER_FEED is permitted."
+                "City Expert requires written permission for scraping; select authorized_scrape only for a permitted account."
             )
         if not self.partner_feed_url:
-            raise ParserComplianceError("cityexpert.rs requires an authorized partner API/feed URL.")
+            raise ParserComplianceError("cityexpert.rs requires an authorized partner API/feed URL or authorized_scrape mode.")
 
         headers = (
             {"Authorization": f"Bearer {self.partner_api_key}"}

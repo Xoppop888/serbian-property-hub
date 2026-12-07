@@ -3,8 +3,10 @@ from decimal import Decimal, InvalidOperation
 import re
 
 from app.db.enums import CurrencyCode, DealType, IntegrationMode, PropertyType
-from app.parsers.base import BaseParser, ParserComplianceError
+from app.parsers.base import ParserComplianceError
+from app.parsers.html_source import HTMLSourceParser
 from app.parsers.schemas import NormalizedListing
+from app.parsers.utils import parse_decimal as _parse_decimal
 
 CITY_SLUG_MAP = {
     "beograd": "beograd",
@@ -27,24 +29,22 @@ CITY_SLUG_MAP = {
 
 
 def _to_decimal(value: object) -> Decimal | None:
-    if value is None or value == "":
-        return None
-    try:
-        cleaned = re.sub(r"[^\d.,]", "", str(value)).replace(",", ".")
-        return Decimal(cleaned) if cleaned else None
-    except InvalidOperation:
-        return None
+    return _parse_decimal(value)
 
 
-class FourZidaAdapter(BaseParser):
+class FourZidaAdapter(HTMLSourceParser):
     """Adapter for 4zida.rs supporting authorized partner JSON feeds."""
 
     source_code = "4zida"
     base_url = "https://www.4zida.rs"
+    listing_patterns = (r"www\.4zida\.rs/(?:prodaja|izdavanje)-(?:stanova|kuca|kuća|placeva|poslovnog-prostora)/[^?#]+/[a-f0-9]{24}",)
+    default_scrape_urls = ("https://www.4zida.rs/prodaja-stanova/beograd", "https://www.4zida.rs/izdavanje-stanova/beograd")
 
     async def check_availability(self) -> bool:
         if self.integration_mode == IntegrationMode.DISABLED:
             return False
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return bool(self.scrape_urls) and all(self.is_url_allowed_by_robots(url) for url in self.scrape_urls)
         if self.integration_mode == IntegrationMode.PARTNER_FEED and self.partner_feed_url:
             resp = await self.fetch_with_retry(
                 self.partner_feed_url,
@@ -117,7 +117,13 @@ class FourZidaAdapter(BaseParser):
             raw_payload=raw,
         )
 
+    def extract_external_id(self, url: str) -> str | None:
+        match = re.search(r"([a-f0-9]{24})(?:/|$)", url, re.I)
+        return match.group(1).lower() if match else None
+
     async def fetch_listings(self) -> list[NormalizedListing]:
+        if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+            return await self.fetch_html_listings()
         if self.integration_mode != IntegrationMode.PARTNER_FEED or not self.partner_feed_url:
             raise ParserComplianceError(
                 "4zida.rs requires an authorized partner feed URL (PARTNER_FEED mode)."

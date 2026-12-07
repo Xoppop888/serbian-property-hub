@@ -25,11 +25,29 @@ CITY_SLUG_MAP = {
 
 
 def parse_decimal(value: object) -> Decimal | None:
+    """Parse common Serbian/EU numeric formats (245.000, 245.000,50, 245,5)."""
     if value is None or value == "":
         return None
+    raw = re.sub(r"[^\d.,+-]", "", str(value)).strip()
+    if not raw:
+        return None
+    # When both separators occur, the last one is the decimal separator.
+    if "." in raw and "," in raw:
+        decimal_sep = "." if raw.rfind(".") > raw.rfind(",") else ","
+        grouping_sep = "," if decimal_sep == "." else "."
+        raw = raw.replace(grouping_sep, "").replace(decimal_sep, ".")
+    elif "," in raw:
+        parts = raw.split(",")
+        if len(parts) > 2 or (len(parts[-1]) == 3 and len(parts) > 1):
+            raw = "".join(parts)
+        else:
+            raw = ".".join(parts)
+    elif "." in raw:
+        parts = raw.split(".")
+        if len(parts) > 2 or (len(parts[-1]) == 3 and len(parts) > 1):
+            raw = "".join(parts)
     try:
-        cleaned = re.sub(r"[^\d.,]", "", str(value)).replace(",", ".")
-        return Decimal(cleaned) if cleaned else None
+        return Decimal(raw)
     except InvalidOperation:
         return None
 

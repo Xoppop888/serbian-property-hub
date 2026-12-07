@@ -21,6 +21,7 @@ def get_adapter(
     rate_limit_rpm: int = 20,
     partner_feed_url: str | None = None,
     partner_api_key: str | None = None,
+    scrape_urls: list[str] | None = None,
 ) -> BaseParser | None:
     adapter_cls = ADAPTER_REGISTRY.get(source_code)
     if not adapter_cls:
@@ -30,4 +31,5 @@ def get_adapter(
         rate_limit_rpm=rate_limit_rpm,
         partner_feed_url=partner_feed_url,
         partner_api_key=partner_api_key,
+        scrape_urls=scrape_urls,
     )

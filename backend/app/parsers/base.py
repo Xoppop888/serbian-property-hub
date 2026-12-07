@@ -85,6 +85,18 @@ class BaseParser(ABC):
                 await self._respect_rate_limit()
                 try:
                     response = await client.get(url, headers=merged_headers)
+                    if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
+                        final_url = str(response.url)
+                        initial_host = (urlparse(url).hostname or "").lower()
+                        final_host = (response.url.host or "").lower()
+                        if initial_host.startswith("www."):
+                            initial_host = initial_host[4:]
+                        if final_host.startswith("www."):
+                            final_host = final_host[4:]
+                        if initial_host != final_host:
+                            raise ParserComplianceError(f"Cross-domain redirect refused: {url} -> {final_url}")
+                        if not self.is_url_allowed_by_robots(final_url):
+                            raise ParserComplianceError(f"Redirect target blocked by robots.txt: {final_url}")
                     if response.status_code in (403, 429):
                         logger.warning(
                             "Source %s returned %s on %s (attempt %s/%s)",
