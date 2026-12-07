@@ -13,9 +13,11 @@ from app.notifications.matcher import PropertySnapshot, SearchFilterSpec, matche
 
 
 def queue_notifications_for_new_property(session: Session, prop: Property) -> int:
-    searches = session.execute(
-        select(SavedSearch).where(SavedSearch.notify_enabled.is_(True))
-    ).scalars().all()
+    searches = (
+        session.execute(select(SavedSearch).where(SavedSearch.notify_enabled.is_(True)))
+        .scalars()
+        .all()
+    )
 
     snapshot = PropertySnapshot(
         deal_type=prop.deal_type.value,
@@ -65,9 +67,7 @@ def queue_price_drop_notifications(
     old_price: str,
     new_price: str,
 ) -> int:
-    favs = session.execute(
-        select(Favorite).where(Favorite.property_id == prop.id)
-    ).scalars().all()
+    favs = session.execute(select(Favorite).where(Favorite.property_id == prop.id)).scalars().all()
 
     created = 0
     for fav in favs:
@@ -93,11 +93,7 @@ async def dispatch_pending_notifications(session: Session, limit: int = 50) -> d
         return {"sent": 0, "failed": 0, "skipped": 0}
 
     pending = (
-        session.execute(
-            select(Notification)
-            .where(Notification.is_sent.is_(False))
-            .limit(limit)
-        )
+        session.execute(select(Notification).where(Notification.is_sent.is_(False)).limit(limit))
         .scalars()
         .all()
     )

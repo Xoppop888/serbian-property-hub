@@ -1,3 +1,5 @@
+import re
+
 from app.db.enums import IntegrationMode
 from app.parsers.base import ParserComplianceError
 from app.parsers.html_source import HTMLSourceParser
@@ -10,7 +12,6 @@ from app.parsers.utils import (
     parse_iso_datetime,
     resolve_city_slug,
 )
-import re
 
 
 class CityExpertAdapter(HTMLSourceParser):
@@ -18,13 +19,23 @@ class CityExpertAdapter(HTMLSourceParser):
 
     source_code = "cityexpert"
     base_url = "https://cityexpert.rs"
-    listing_patterns = (r"cityexpert\.rs/(?:prodaja|izdavanje)-nekretnina/(?:beograd|novi-sad|nis)/\d+/[^?#]+",)
-    default_scrape_urls = ("https://cityexpert.rs/prodaja-nekretnina/beograd", "https://cityexpert.rs/izdavanje-nekretnina/beograd")
+    listing_patterns = (
+        r"cityexpert\.rs/(?:prodaja|izdavanje)-nekretnina/(?:beograd|novi-sad|nis)/\d+/[^?#]+",
+    )
+    default_scrape_urls = (
+        "https://cityexpert.rs/prodaja-nekretnina/beograd",
+        "https://cityexpert.rs/izdavanje-nekretnina/beograd",
+    )
 
     async def check_availability(self) -> bool:
         if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
-            return bool(self.scrape_urls) and all(self.is_url_allowed_by_robots(url) for url in self.scrape_urls)
-        if self.integration_mode not in (IntegrationMode.OFFICIAL_API, IntegrationMode.PARTNER_FEED):
+            return bool(self.scrape_urls) and all(
+                self.is_url_allowed_by_robots(url) for url in self.scrape_urls
+            )
+        if self.integration_mode not in (
+            IntegrationMode.OFFICIAL_API,
+            IntegrationMode.PARTNER_FEED,
+        ):
             return False
         if not self.partner_feed_url:
             return False
@@ -77,17 +88,22 @@ class CityExpertAdapter(HTMLSourceParser):
     async def fetch_listings(self) -> list[NormalizedListing]:
         if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
             return await self.fetch_html_listings()
-        if self.integration_mode not in (IntegrationMode.OFFICIAL_API, IntegrationMode.PARTNER_FEED):
+        if self.integration_mode not in (
+            IntegrationMode.OFFICIAL_API,
+            IntegrationMode.PARTNER_FEED,
+        ):
             raise ParserComplianceError(
-                "City Expert requires written permission for scraping; select authorized_scrape only for a permitted account."
+                "City Expert requires written permission for scraping; select "
+                "authorized_scrape only for a permitted account."
             )
         if not self.partner_feed_url:
-            raise ParserComplianceError("cityexpert.rs requires an authorized partner API/feed URL or authorized_scrape mode.")
+            raise ParserComplianceError(
+                "cityexpert.rs requires an authorized partner API/feed URL or "
+                "authorized_scrape mode."
+            )
 
         headers = (
-            {"Authorization": f"Bearer {self.partner_api_key}"}
-            if self.partner_api_key
-            else None
+            {"Authorization": f"Bearer {self.partner_api_key}"} if self.partner_api_key else None
         )
         resp = await self.fetch_with_retry(self.partner_feed_url, headers=headers)
         payload = resp.json()

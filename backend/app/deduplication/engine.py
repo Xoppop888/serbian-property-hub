@@ -1,9 +1,9 @@
-from dataclasses import dataclass, field
-from decimal import Decimal
-from difflib import SequenceMatcher
 import math
 import re
 import statistics
+from dataclasses import dataclass, field
+from decimal import Decimal
+from difflib import SequenceMatcher
 
 SERBIAN_TRANSLIT = str.maketrans(
     {
@@ -64,7 +64,9 @@ class DeduplicationDecision:
     matched_signals: list[str]
 
 
-def score_candidate_pair(incoming: PropertyCandidate, existing: PropertyCandidate) -> DeduplicationDecision:
+def score_candidate_pair(
+    incoming: PropertyCandidate, existing: PropertyCandidate
+) -> DeduplicationDecision:
     if incoming.deal_type != existing.deal_type or incoming.property_type != existing.property_type:
         return DeduplicationDecision("create_new", None, 0.0, [])
 
@@ -91,7 +93,11 @@ def score_candidate_pair(incoming: PropertyCandidate, existing: PropertyCandidat
             signals.append("area")
 
     # 3. Rooms exact match
-    if incoming.rooms is not None and existing.rooms is not None and incoming.rooms == existing.rooms:
+    if (
+        incoming.rooms is not None
+        and existing.rooms is not None
+        and incoming.rooms == existing.rooms
+    ):
         score += 0.15
         signals.append("rooms")
 

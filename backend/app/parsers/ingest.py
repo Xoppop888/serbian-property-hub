@@ -1,6 +1,6 @@
+import hashlib
 from datetime import UTC, datetime
 from decimal import Decimal
-import hashlib
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -27,10 +27,10 @@ def _compute_canonical_hash(item: NormalizedListing) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def ingest_source_listings(session: Session, parser: BaseParser, items: list[NormalizedListing]) -> ParserJob:
-    source = session.execute(
-        select(Source).where(Source.code == parser.source_code)
-    ).scalar_one()
+def ingest_source_listings(
+    session: Session, parser: BaseParser, items: list[NormalizedListing]
+) -> ParserJob:
+    source = session.execute(select(Source).where(Source.code == parser.source_code)).scalar_one()
 
     job = ParserJob(
         source_id=source.id,
@@ -182,12 +182,16 @@ def ingest_source_listings(session: Session, parser: BaseParser, items: list[Nor
     # interpret it as proof that every active listing disappeared.
     archived_count = 0
     if items:
-        active_listings = session.execute(
-            select(Listing).where(
-                Listing.source_id == source.id,
-                Listing.status == ListingStatus.ACTIVE,
+        active_listings = (
+            session.execute(
+                select(Listing).where(
+                    Listing.source_id == source.id,
+                    Listing.status == ListingStatus.ACTIVE,
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for lst in active_listings:
             if lst.external_id not in seen_external_ids:
                 lst.status = ListingStatus.ARCHIVED
@@ -204,7 +208,10 @@ def ingest_source_listings(session: Session, parser: BaseParser, items: list[Nor
             job_id=job.id,
             source_id=source.id,
             level="INFO",
-            message=f"Completed: {created_count} created, {updated_count} updated, {archived_count} archived.",
+            message=(
+                f"Completed: {created_count} created, {updated_count} updated, "
+                f"{archived_count} archived."
+            ),
         )
     )
     session.commit()

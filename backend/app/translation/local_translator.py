@@ -185,8 +185,7 @@ PHRASE_MAP_SR_RU: list[tuple[str, str]] = sorted(
 
 # Precompile whole-word/phrase regexes (case-insensitive)
 _COMPILED_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(rf"(?<!\w){re.escape(sr)}(?!\w)", re.IGNORECASE), ru)
-    for sr, ru in PHRASE_MAP_SR_RU
+    (re.compile(rf"(?<!\w){re.escape(sr)}(?!\w)", re.IGNORECASE), ru) for sr, ru in PHRASE_MAP_SR_RU
 ]
 
 
@@ -205,7 +204,9 @@ def translate_serbian_text_local(text: str | None) -> str | None:
 
     result = stripped
     for pattern, ru_target in _COMPILED_PATTERNS:
-        result = pattern.sub(lambda m, tgt=ru_target: _preserve_leading_case(m.group(0), tgt), result)
+        result = pattern.sub(
+            lambda m, tgt=ru_target: _preserve_leading_case(m.group(0), tgt), result
+        )
 
     # Normalize area units m2 -> м²
     result = re.sub(r"\bm2\b", "м²", result, flags=re.IGNORECASE)

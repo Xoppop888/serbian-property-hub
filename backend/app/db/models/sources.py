@@ -1,10 +1,15 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, Enum, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.db.enums import IntegrationMode
+
+if TYPE_CHECKING:
+    from .parsers import ParserJob, ParserLog
+    from .properties import Listing
 
 
 class Source(Base, TimestampMixin):
@@ -21,7 +26,9 @@ class Source(Base, TimestampMixin):
     )
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     rate_limit_rpm: Mapped[int] = mapped_column(Integer, default=20, nullable=False)
-    robots_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    robots_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     tos_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 

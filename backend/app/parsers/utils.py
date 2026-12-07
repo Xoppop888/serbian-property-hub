@@ -1,6 +1,6 @@
+import re
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-import re
 
 from app.db.enums import CurrencyCode, DealType, PropertyType
 

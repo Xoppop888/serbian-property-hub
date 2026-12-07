@@ -1,8 +1,8 @@
 import ast
-from decimal import Decimal
 import pathlib
 import sys
 import unittest
+from decimal import Decimal
 
 ROOT_DIR = pathlib.Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT_DIR / "backend"

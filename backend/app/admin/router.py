@@ -118,7 +118,9 @@ async def admin_update_source(
         setattr(src, field, val)
     await db.commit()
     await db.refresh(src)
-    log_admin_action(actor, "update_source", f"source:{src.code}", str(payload.model_dump(exclude_unset=True)))
+    log_admin_action(
+        actor, "update_source", f"source:{src.code}", str(payload.model_dump(exclude_unset=True))
+    )
     return SourceOut.model_validate(src)
 
 
@@ -138,8 +140,10 @@ async def admin_list_jobs(
     db: AsyncSession = Depends(get_db),
 ) -> list[AdminParserJobOut]:
     rows = (
-        await db.execute(select(ParserJob).order_by(desc(ParserJob.id)).limit(limit))
-    ).scalars().all()
+        (await db.execute(select(ParserJob).order_by(desc(ParserJob.id)).limit(limit)))
+        .scalars()
+        .all()
+    )
     return [AdminParserJobOut.model_validate(r) for r in rows]
 
 
@@ -163,13 +167,17 @@ async def admin_list_duplicates(
     db: AsyncSession = Depends(get_db),
 ) -> list[DuplicateCandidateOut]:
     rows = (
-        await db.execute(
-            select(Listing)
-            .where(Listing.duplicate_review_status == DuplicateReviewStatus.SUSPECTED)
-            .order_by(desc(Listing.id))
-            .limit(50)
+        (
+            await db.execute(
+                select(Listing)
+                .where(Listing.duplicate_review_status == DuplicateReviewStatus.SUSPECTED)
+                .order_by(desc(Listing.id))
+                .limit(50)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [
         DuplicateCandidateOut(
             listing_id=r.id,
@@ -201,7 +209,9 @@ async def admin_resolve_duplicate(
         lst.suspected_property_id = None
         lst.duplicate_review_status = DuplicateReviewStatus.DISTINCT
     else:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid resolve action")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid resolve action"
+        )
 
     await db.commit()
     log_admin_action(actor, "resolve_duplicate", f"listing:{listing_id}", payload.action)
@@ -234,8 +244,14 @@ async def admin_list_users(
     db: AsyncSession = Depends(get_db),
 ) -> list[UserOut]:
     rows = (
-        await db.execute(select(User).where(User.is_deleted.is_(False)).order_by(desc(User.id)).limit(100))
-    ).scalars().all()
+        (
+            await db.execute(
+                select(User).where(User.is_deleted.is_(False)).order_by(desc(User.id)).limit(100)
+            )
+        )
+        .scalars()
+        .all()
+    )
     return [UserOut.model_validate(u) for u in rows]
 
 

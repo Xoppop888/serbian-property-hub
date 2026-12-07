@@ -1,6 +1,6 @@
+import math
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-import math
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, desc, func, select
@@ -52,10 +52,14 @@ def _build_property_card(prop: Property) -> PropertyCardOut:
     if not primary_media and prop.media:
         primary_media = prop.media[0]
 
-    title_sr = primary_listing.title_sr if primary_listing else f"{prop.property_type.value.title()}"
+    title_sr = (
+        primary_listing.title_sr if primary_listing else f"{prop.property_type.value.title()}"
+    )
     desc_sr = (
         (primary_listing.description_sr[:160] + "...")
-        if primary_listing and primary_listing.description_sr and len(primary_listing.description_sr) > 160
+        if primary_listing
+        and primary_listing.description_sr
+        and len(primary_listing.description_sr) > 160
         else (primary_listing.description_sr if primary_listing else None)
     )
     desc_ru = (
@@ -90,7 +94,9 @@ def _build_property_card(prop: Property) -> PropertyCardOut:
         total_floors=prop.total_floors,
         location=LocationOut.model_validate(prop.location) if prop.location else None,
         primary_image_url=primary_media.url if primary_media else None,
-        source_name=primary_listing.source.name if primary_listing and primary_listing.source else None,
+        source_name=primary_listing.source.name
+        if primary_listing and primary_listing.source
+        else None,
         external_url=primary_listing.external_url if primary_listing else None,
         published_at=primary_listing.published_at if primary_listing else prop.first_seen_at,
         is_suspiciously_cheap=prop.is_suspiciously_cheap,
@@ -136,7 +142,10 @@ def _build_property_detail(prop: Property, similar: list[Property]) -> PropertyD
         last_seen_at=prop.last_seen_at,
         location=LocationOut.model_validate(prop.location) if prop.location else None,
         features=PropertyFeatureOut.model_validate(prop.features) if prop.features else None,
-        media=[PropertyMediaOut.model_validate(m) for m in sorted(prop.media, key=lambda x: x.sort_order)],
+        media=[
+            PropertyMediaOut.model_validate(m)
+            for m in sorted(prop.media, key=lambda x: x.sort_order)
+        ],
         listings=listings_out,
         price_history=[
             PriceHistoryOut.model_validate(ph)
@@ -326,7 +335,9 @@ async def get_property_detail(
     return _build_property_detail(prop, similar)
 
 
-@router.post("/{property_id}/report", response_model=PropertyReportOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{property_id}/report", response_model=PropertyReportOut, status_code=status.HTTP_201_CREATED
+)
 async def report_property(
     property_id: int,
     payload: PropertyReportIn,

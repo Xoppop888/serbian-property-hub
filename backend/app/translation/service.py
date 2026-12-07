@@ -1,7 +1,7 @@
-from dataclasses import dataclass
 import hashlib
 import json
 import re
+from dataclasses import dataclass
 
 import httpx
 

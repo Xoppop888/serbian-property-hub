@@ -44,9 +44,7 @@ def translate_pending_listings(batch_size: int = 20) -> dict[str, int]:
                 continue
 
             try:
-                result = asyncio.run(
-                    service.translate_listing(lst.title_sr, lst.description_sr)
-                )
+                result = asyncio.run(service.translate_listing(lst.title_sr, lst.description_sr))
                 if ru_tr:
                     ru_tr.title = result.title_ru
                     ru_tr.description = result.description_ru

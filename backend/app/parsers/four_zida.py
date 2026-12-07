@@ -1,6 +1,6 @@
-from datetime import UTC, datetime
-from decimal import Decimal, InvalidOperation
 import re
+from datetime import UTC, datetime
+from decimal import Decimal
 
 from app.db.enums import CurrencyCode, DealType, IntegrationMode, PropertyType
 from app.parsers.base import ParserComplianceError
@@ -37,14 +37,21 @@ class FourZidaAdapter(HTMLSourceParser):
 
     source_code = "4zida"
     base_url = "https://www.4zida.rs"
-    listing_patterns = (r"www\.4zida\.rs/(?:prodaja|izdavanje)-(?:stanova|kuca|kuća|placeva|poslovnog-prostora)/[^?#]+/[a-f0-9]{24}",)
-    default_scrape_urls = ("https://www.4zida.rs/prodaja-stanova/beograd", "https://www.4zida.rs/izdavanje-stanova/beograd")
+    listing_patterns = (
+        r"www\.4zida\.rs/(?:prodaja|izdavanje)-(?:stanova|kuca|kuća|placeva|poslovnog-prostora)/[^?#]+/[a-f0-9]{24}",
+    )
+    default_scrape_urls = (
+        "https://www.4zida.rs/prodaja-stanova/beograd",
+        "https://www.4zida.rs/izdavanje-stanova/beograd",
+    )
 
     async def check_availability(self) -> bool:
         if self.integration_mode == IntegrationMode.DISABLED:
             return False
         if self.integration_mode == IntegrationMode.AUTHORIZED_SCRAPE:
-            return bool(self.scrape_urls) and all(self.is_url_allowed_by_robots(url) for url in self.scrape_urls)
+            return bool(self.scrape_urls) and all(
+                self.is_url_allowed_by_robots(url) for url in self.scrape_urls
+            )
         if self.integration_mode == IntegrationMode.PARTNER_FEED and self.partner_feed_url:
             resp = await self.fetch_with_retry(
                 self.partner_feed_url,
@@ -130,9 +137,7 @@ class FourZidaAdapter(HTMLSourceParser):
             )
 
         headers = (
-            {"Authorization": f"Bearer {self.partner_api_key}"}
-            if self.partner_api_key
-            else None
+            {"Authorization": f"Bearer {self.partner_api_key}"} if self.partner_api_key else None
         )
         resp = await self.fetch_with_retry(self.partner_feed_url, headers=headers)
         payload = resp.json()

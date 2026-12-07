@@ -1,8 +1,8 @@
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-import hashlib
-import json
 
 from redis.asyncio import Redis
 from sqlalchemy import and_, or_, select
@@ -75,15 +75,12 @@ def build_property_filters(params: PropertySearchParams) -> list:
 
     if params.q and params.q.strip():
         pattern = f"%{params.q.strip()}%"
-        sr_match = (
-            select(Listing.property_id)
-            .where(
-                Listing.property_id.is_not(None),
-                or_(
-                    Listing.title_sr.ilike(pattern),
-                    Listing.description_sr.ilike(pattern),
-                ),
-            )
+        sr_match = select(Listing.property_id).where(
+            Listing.property_id.is_not(None),
+            or_(
+                Listing.title_sr.ilike(pattern),
+                Listing.description_sr.ilike(pattern),
+            ),
         )
         ru_match = (
             select(Listing.property_id)

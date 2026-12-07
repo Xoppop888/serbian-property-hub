@@ -3,17 +3,19 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.db.enums import DuplicateReviewStatus, ListingStatus
+from app.db.models.properties import Listing, Property
 from app.deduplication.engine import (
     DeduplicationDecision,
     PropertyCandidate,
     evaluate_deduplication,
     is_suspiciously_cheap,
 )
-from app.db.enums import DuplicateReviewStatus, ListingStatus
-from app.db.models.properties import Listing, Property
 
 
-def run_property_dedup_check(session: Session, listing: Listing, prop: Property) -> DeduplicationDecision:
+def run_property_dedup_check(
+    session: Session, listing: Listing, prop: Property
+) -> DeduplicationDecision:
     stmt = (
         select(Property)
         .where(

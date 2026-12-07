@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -6,12 +7,13 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin
 from app.db.enums import ParserJobStatus
 
+if TYPE_CHECKING:
+    from .sources import Source
+
 
 class ParserJob(Base, TimestampMixin):
     __tablename__ = "parser_jobs"
-    __table_args__ = (
-        Index("ix_parser_jobs_source_status", "source_id", "status"),
-    )
+    __table_args__ = (Index("ix_parser_jobs_source_status", "source_id", "status"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     source_id: Mapped[int] = mapped_column(
@@ -41,9 +43,7 @@ class ParserJob(Base, TimestampMixin):
 
 class ParserLog(Base, TimestampMixin):
     __tablename__ = "parser_logs"
-    __table_args__ = (
-        Index("ix_parser_logs_job_level", "job_id", "level"),
-    )
+    __table_args__ = (Index("ix_parser_logs_job_level", "job_id", "level"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     job_id: Mapped[int | None] = mapped_column(

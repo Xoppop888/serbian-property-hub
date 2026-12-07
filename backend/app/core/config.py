@@ -1,4 +1,5 @@
 from functools import lru_cache
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,12 +17,8 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://localhost:5173,http://localhost:80"
     mini_app_url: str = "https://your-domain.example.com"
 
-    database_url: str = (
-        "postgresql+asyncpg://sph_user:change-me-strong-db-password@postgres:5432/serbian_property_hub"
-    )
-    database_url_sync: str = (
-        "postgresql+psycopg://sph_user:change-me-strong-db-password@postgres:5432/serbian_property_hub"
-    )
+    database_url: str = "postgresql+asyncpg://sph_user:change-me-strong-db-password@postgres:5432/serbian_property_hub"
+    database_url_sync: str = "postgresql+psycopg://sph_user:change-me-strong-db-password@postgres:5432/serbian_property_hub"
 
     redis_url: str = "redis://redis:6379/0"
     celery_broker_url: str = "redis://redis:6379/1"

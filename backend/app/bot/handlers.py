@@ -19,7 +19,9 @@ from app.db.session import AsyncSessionLocal
 router = Router()
 
 
-def _build_main_keyboard(lang: str, alerts_enabled: bool, mini_app_url: str) -> InlineKeyboardMarkup:
+def _build_main_keyboard(
+    lang: str, alerts_enabled: bool, mini_app_url: str
+) -> InlineKeyboardMarkup:
     alerts_label = msg(lang, "alerts_on") if alerts_enabled else msg(lang, "alerts_off")
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -123,9 +125,7 @@ async def cmd_lang(message: Message) -> None:
         ).scalar_one_or_none()
         if user and user.preferences:
             new_lang = (
-                LanguageCode.RU
-                if user.preferences.language == LanguageCode.SR
-                else LanguageCode.SR
+                LanguageCode.RU if user.preferences.language == LanguageCode.SR else LanguageCode.SR
             )
             user.preferences.language = new_lang
             await session.commit()

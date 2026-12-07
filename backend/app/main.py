@@ -1,8 +1,8 @@
+import sentry_sdk
 from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from redis.asyncio import Redis
-import sentry_sdk
 from sqlalchemy import text
 
 from app.api.schemas.common import HealthResponse, ReadinessResponse

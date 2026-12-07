@@ -18,9 +18,9 @@ def run_enabled_sources() -> dict[str, str]:
     results: dict[str, str] = {}
     settings = get_settings()
     with SyncSessionLocal() as session:
-        enabled_sources = session.execute(
-            select(Source).where(Source.is_enabled.is_(True))
-        ).scalars().all()
+        enabled_sources = (
+            session.execute(select(Source).where(Source.is_enabled.is_(True))).scalars().all()
+        )
 
         for src in enabled_sources:
             feed_url, feed_key = settings.partner_feed(src.code)

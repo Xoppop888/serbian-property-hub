@@ -1,7 +1,7 @@
-from abc import ABC, abstractmethod
 import asyncio
 import logging
 import time
+from abc import ABC, abstractmethod
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -56,7 +56,9 @@ class BaseParser(ABC):
             else:
                 rp.set_url(f"{origin}/robots.txt")
                 try:
-                    with httpx.Client(timeout=10.0, headers={"User-Agent": self.user_agent}) as client:
+                    with httpx.Client(
+                        timeout=10.0, headers={"User-Agent": self.user_agent}
+                    ) as client:
                         resp = client.get(f"{origin}/robots.txt")
                         if resp.status_code == 200:
                             rp.parse(resp.text.splitlines())
@@ -69,7 +71,9 @@ class BaseParser(ABC):
             self._robots_cache[origin] = rp
         return rp.can_fetch(self.user_agent, url)
 
-    async def fetch_with_retry(self, url: str, headers: dict[str, str] | None = None) -> httpx.Response:
+    async def fetch_with_retry(
+        self, url: str, headers: dict[str, str] | None = None
+    ) -> httpx.Response:
         if self.integration_mode == IntegrationMode.DISABLED:
             raise ParserComplianceError(f"Source '{self.source_code}' is disabled.")
 
@@ -94,9 +98,13 @@ class BaseParser(ABC):
                         if final_host.startswith("www."):
                             final_host = final_host[4:]
                         if initial_host != final_host:
-                            raise ParserComplianceError(f"Cross-domain redirect refused: {url} -> {final_url}")
+                            raise ParserComplianceError(
+                                f"Cross-domain redirect refused: {url} -> {final_url}"
+                            )
                         if not self.is_url_allowed_by_robots(final_url):
-                            raise ParserComplianceError(f"Redirect target blocked by robots.txt: {final_url}")
+                            raise ParserComplianceError(
+                                f"Redirect target blocked by robots.txt: {final_url}"
+                            )
                     if response.status_code in (403, 429):
                         logger.warning(
                             "Source %s returned %s on %s (attempt %s/%s)",

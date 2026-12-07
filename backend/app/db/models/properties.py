@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
@@ -26,6 +27,10 @@ from app.db.enums import (
     ListingStatus,
     PropertyType,
 )
+
+if TYPE_CHECKING:
+    from .locations import Location
+    from .sources import Source
 
 
 class Property(Base, TimestampMixin):
@@ -144,7 +149,9 @@ class Listing(Base, TimestampMixin):
     contact_info: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    source_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    source_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     last_scraped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     source: Mapped["Source"] = relationship(back_populates="listings")
@@ -233,9 +240,7 @@ class PropertyMedia(Base, TimestampMixin):
 
 class PriceHistory(Base, TimestampMixin):
     __tablename__ = "price_history"
-    __table_args__ = (
-        Index("ix_price_history_listing_recorded", "listing_id", "recorded_at"),
-    )
+    __table_args__ = (Index("ix_price_history_listing_recorded", "listing_id", "recorded_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     listing_id: Mapped[int] = mapped_column(

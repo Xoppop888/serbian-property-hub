@@ -1,9 +1,9 @@
 import base64
-from dataclasses import dataclass
 import hashlib
 import hmac
 import json
 import time
+from dataclasses import dataclass
 from urllib.parse import parse_qsl
 
 

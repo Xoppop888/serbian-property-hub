@@ -47,9 +47,9 @@ class TestPhase2DatabaseAndModels(unittest.TestCase):
         cfg.read(BACKEND_DIR / "alembic.ini", encoding="utf-8")
         self.assertEqual(cfg.get("alembic", "script_location"), "alembic")
 
-        migration_text = (
-            BACKEND_DIR / "alembic/versions/0001_initial_schema.py"
-        ).read_text(encoding="utf-8")
+        migration_text = (BACKEND_DIR / "alembic/versions/0001_initial_schema.py").read_text(
+            encoding="utf-8"
+        )
         created_tables = set(re.findall(r'op\.create_table\(\s*"([a-z_]+)"', migration_text))
         dropped_tables = set(re.findall(r'op\.drop_table\(\s*"([a-z_]+)"', migration_text))
         expected_tables = {

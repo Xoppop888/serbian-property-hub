@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     JSON,
@@ -16,6 +17,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.db.enums import CurrencyCode, DealType, NotificationType, PropertyType
+
+if TYPE_CHECKING:
+    from .users import User
 
 
 class Favorite(Base, TimestampMixin):

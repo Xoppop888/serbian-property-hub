@@ -3,6 +3,7 @@
 It reads the public HTML already returned by a source, extracts visible card text
 and source listing links, and never executes page JavaScript or calls hidden APIs.
 """
+
 from __future__ import annotations
 
 import logging
@@ -14,21 +15,42 @@ from bs4 import BeautifulSoup, Tag
 from app.db.enums import CurrencyCode, DealType, IntegrationMode, PropertyType
 from app.parsers.base import BaseParser, ParserComplianceError
 from app.parsers.schemas import NormalizedListing
-from app.parsers.utils import normalize_currency, parse_decimal, resolve_city_slug
+from app.parsers.utils import normalize_currency, parse_decimal
 
 logger = logging.getLogger(__name__)
 
 ROOMS = {
-    "garsonjera": "0.5", "jednosoban": "1", "jednoiposoban": "1.5",
-    "dvosoban": "2", "dvoiposoban": "2.5", "trosoban": "3",
-    "troiposoban": "3.5", "cetvorosoban": "4", "četvorosoban": "4",
-    "cetvoroiposoban": "4.5", "četvoroiposoban": "4.5",
-    "petosoban": "5", "šestosoban": "6",
+    "garsonjera": "0.5",
+    "jednosoban": "1",
+    "jednoiposoban": "1.5",
+    "dvosoban": "2",
+    "dvoiposoban": "2.5",
+    "trosoban": "3",
+    "troiposoban": "3.5",
+    "cetvorosoban": "4",
+    "četvorosoban": "4",
+    "cetvoroiposoban": "4.5",
+    "četvoroiposoban": "4.5",
+    "petosoban": "5",
+    "šestosoban": "6",
 }
 CITY_NAMES = (
-    "novi sad", "novi pazar", "kragujevac", "zrenjanin", "subotica",
-    "pančevo", "pancevo", "čačak", "cacak", "kraljevo", "užice", "uzice",
-    "beograd", "belgrade", "niš", "nis",
+    "novi sad",
+    "novi pazar",
+    "kragujevac",
+    "zrenjanin",
+    "subotica",
+    "pančevo",
+    "pancevo",
+    "čačak",
+    "cacak",
+    "kraljevo",
+    "užice",
+    "uzice",
+    "beograd",
+    "belgrade",
+    "niš",
+    "nis",
 )
 
 
@@ -61,7 +83,10 @@ def _card_for(anchor: Tag, source: str) -> Tag:
         if not isinstance(parent, Tag):
             break
         classes = " ".join(parent.get("class", []))
-        if any(token in classes.lower() for token in ("listing-card", "property-card", "offer-card", "rounded-xl")):
+        if any(
+            token in classes.lower()
+            for token in ("listing-card", "property-card", "offer-card", "rounded-xl")
+        ):
             return parent
         node = parent
     # Conservative fallback: card-sized ancestor, not the whole document.
@@ -74,7 +99,11 @@ def _card_for(anchor: Tag, source: str) -> Tag:
 
 def _deal_type(text: str, url: str) -> DealType:
     joined = (text + " " + url).lower()
-    return DealType.RENT if any(word in joined for word in ("izdavanje", "izdaje", "rent", "renta")) else DealType.SALE
+    return (
+        DealType.RENT
+        if any(word in joined for word in ("izdavanje", "izdaje", "rent", "renta"))
+        else DealType.SALE
+    )
 
 
 def _property_type(text: str, url: str) -> PropertyType:
@@ -103,7 +132,9 @@ def _parse_price(text: str):
     match = re.search(rf"(?<!\d)({number})\s*(€|eur|rsd|дин|din)(?![A-Za-z])", text, re.I)
     if not match:
         return None, CurrencyCode.EUR
-    return _num(match.group(1)), normalize_currency("RSD" if match.group(2).lower() in ("rsd", "дин", "din") else "EUR")
+    return _num(match.group(1)), normalize_currency(
+        "RSD" if match.group(2).lower() in ("rsd", "дин", "din") else "EUR"
+    )
 
 
 def _parse_area(text: str):
@@ -124,21 +155,39 @@ class HTMLSourceParser(BaseParser):
 
     async def fetch_html_listings(self) -> list[NormalizedListing]:
         if self.integration_mode != IntegrationMode.AUTHORIZED_SCRAPE:
-            raise ParserComplianceError(f"{self.source_code}: HTML scraping requires authorized_scrape mode.")
+            raise ParserComplianceError(
+                f"{self.source_code}: HTML scraping requires authorized_scrape mode."
+            )
         if not self.scrape_urls:
-            raise ParserComplianceError(f"{self.source_code}: configure at least one public listing page URL.")
+            raise ParserComplianceError(
+                f"{self.source_code}: configure at least one public listing page URL."
+            )
 
         collected: dict[str, NormalizedListing] = {}
         for page_url in self.scrape_urls:
-            if not page_url.lower().startswith("https://") or not _same_host(page_url, self.base_url):
-                raise ParserComplianceError(f"{self.source_code}: listing page must use HTTPS on the source's own domain: {page_url}")
-            response = await self.fetch_with_retry(page_url, headers={"Accept": "text/html,application/xhtml+xml"})
+            if not page_url.lower().startswith("https://") or not _same_host(
+                page_url, self.base_url
+            ):
+                raise ParserComplianceError(
+                    f"{self.source_code}: listing page must use HTTPS on the source's "
+                    f"own domain: {page_url}"
+                )
+            response = await self.fetch_with_retry(
+                page_url, headers={"Accept": "text/html,application/xhtml+xml"}
+            )
             content_type = response.headers.get("content-type", "")
             if "html" not in content_type.lower() and "text/plain" not in content_type.lower():
-                raise ParserComplianceError(f"{self.source_code}: expected an HTML page at {page_url}.")
+                raise ParserComplianceError(
+                    f"{self.source_code}: expected an HTML page at {page_url}."
+                )
             soup = BeautifulSoup(response.text, "html.parser")
-            if soup.title and any(s in _text(soup.title).lower() for s in ("just a moment", "access denied", "captcha")):
-                raise ParserComplianceError(f"{self.source_code}: access challenge detected; stopping without bypass.")
+            if soup.title and any(
+                s in _text(soup.title).lower()
+                for s in ("just a moment", "access denied", "captcha")
+            ):
+                raise ParserComplianceError(
+                    f"{self.source_code}: access challenge detected; stopping without bypass."
+                )
             page_items = self.parse_listing_page(soup, page_url)
             for item in page_items[: self.max_cards_per_page]:
                 collected[item.external_id] = item
@@ -167,6 +216,7 @@ class HTMLSourceParser(BaseParser):
             title = _text(title_node) if title_node else ""
             if self.source_code == "cityexpert" and not title:
                 from urllib.parse import urlparse
+
                 slug = urlparse(href).path.rstrip("/").rsplit("/", 1)[-1]
                 title = slug.replace("-", " ").capitalize()
             if not title:
@@ -179,7 +229,9 @@ class HTMLSourceParser(BaseParser):
                 # This paragraph is the location label on list cards.
                 address = _text(address_node) if address_node else None
             else:
-                candidates = [part for part in card.stripped_strings if "," in part and len(part) < 100]
+                candidates = [
+                    part for part in card.stripped_strings if "," in part and len(part) < 100
+                ]
                 address = candidates[0] if candidates else None
             price, currency = _parse_price(text)
             city = _find_city(text, page_url)
@@ -219,6 +271,7 @@ class HTMLSourceParser(BaseParser):
 
 def urlparse_host(url: str) -> str:
     from urllib.parse import urlparse
+
     return (urlparse(url).hostname or "").lower()
 
 
@@ -226,4 +279,5 @@ def _same_host(left: str, right: str) -> bool:
     def canonical(host: str) -> str:
         value = urlparse_host(host)
         return value[4:] if value.startswith("www.") else value
+
     return canonical(left) == canonical(right)

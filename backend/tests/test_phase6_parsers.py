@@ -20,7 +20,9 @@ class TestPhase6ParsersAndCompliance(unittest.TestCase):
     def test_robots_txt_disallow_enforcement(self) -> None:
         rp = RobotFileParser()
         rp.parse(["User-agent: *", "Disallow: /private/", "Allow: /"])
-        self.assertFalse(rp.can_fetch("SerbianPropertyHubBot/1.0", "https://example.rs/private/123"))
+        self.assertFalse(
+            rp.can_fetch("SerbianPropertyHubBot/1.0", "https://example.rs/private/123")
+        )
         self.assertTrue(rp.can_fetch("SerbianPropertyHubBot/1.0", "https://example.rs/stanovi/123"))
 
     def test_parser_modules_parse_cleanly(self) -> None:

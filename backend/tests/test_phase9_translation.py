@@ -15,7 +15,7 @@ from app.translation.local_translator import translate_serbian_text_local  # noq
 
 
 def _compute_hash(title: str, desc: str | None) -> str:
-    return hashlib.sha256(f"{title.strip()}\n{(desc or '').strip()}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{title.strip()}\n{(desc or '').strip()}".encode()).hexdigest()
 
 
 def _verify_nums(src: str, dst: str) -> bool:
